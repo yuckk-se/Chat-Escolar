@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Painel do Professor</title>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#0f172a;
+  color:white;
+}
+
+/* LOGIN */
+#login{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.box{
+  background:#1e293b;
+  padding:30px;
+  border-radius:12px;
+  text-align:center;
+}
+
+.google-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  padding:12px;
+  background:white;
+  color:black;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.google-btn img{
+  width:20px;
+}
+
+/* APP */
+#app{
+  display:none;
+  padding:20px;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="box">
+    <h2>Painel do Professor</h2>
+
+    <button onclick="login()" class="google-btn">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg">
+      Entrar com Google
+    </button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <h2 id="nome"></h2>
+
+  <h3>Enviar aviso</h3>
+  <input id="aviso" placeholder="Digite o aviso">
+  <button onclick="enviarAviso()">Enviar</button>
+
+  <h3>Horários</h3>
+  <input id="turma" placeholder="Turma">
+
+  <input id="seg" placeholder="Segunda">
+  <input id="ter" placeholder="Terça">
+  <input id="qua" placeholder="Quarta">
+  <input id="qui" placeholder="Quinta">
+  <input id="sex" placeholder="Sexta">
+
+  <button onclick="salvarHorario()">Salvar</button>
+</div>
+
+<script>
+
+// FIREBASE
+const firebaseConfig = {
+  apiKey: "AIzaSyAaY6KC990pW8BCtRNpIlz4P21NQQtkmLA",
+  authDomain: "assistente-escolar-83440.firebaseapp.com",
+  projectId: "assistente-escolar-83440"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let usuario = null;
+
+// LOGIN
+function login(){
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithRedirect(provider);
+}
+
+// RECEBER LOGIN
+auth.getRedirectResult().then(result=>{
+  if(result.user){
+    verificarProfessor(result.user);
+  }
+});
+
+// AUTO LOGIN
+auth.onAuthStateChanged(user=>{
+  if(user){
+    verificarProfessor(user);
+  }
+});
+
+// 🔒 VERIFICAR SE É PROFESSOR
+function verificarProfessor(user){
+
+  db.collection("professores").doc(user.email).get()
+  .then(doc=>{
+    if(doc.exists){
+      usuario = user;
+      entrar();
+    }else{
+      alert("Acesso negado ❌");
+      auth.signOut();
+    }
+  });
+}
+
+// ENTRAR NO PAINEL
+function entrar(){
+  document.getElementById("login").style.display="none";
+  document.getElementById("app").style.display="block";
+
+  document.getElementById("nome").innerText = usuario.displayName;
+}
+
+// ENVIAR AVISO
+function enviarAviso(){
+  let texto=document.getElementById("aviso").value;
+
+  db.collection("avisos").add({
+    texto,
+    data:new Date()
+  });
+
+  alert("Aviso enviado!");
+}
+
+// SALVAR HORÁRIO
+function salvarHorario(){
+  let turma=document.getElementById("turma").value;
+
+  db.collection("turmas").doc(turma).set({
+    seg: document.getElementById("seg").value,
+    ter: document.getElementById("ter").value,
+    qua: document.getElementById("qua").value,
+    qui: document.getElementById("qui").value,
+    sex: document.getElementById("sex").value
+  });
+
+  alert("Horário salvo!");
+}
+
+</script>
+
+</body>
+</html>
